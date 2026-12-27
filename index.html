@@ -1,15 +1,126 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>HORDE // Nightfall</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>The Night Reigns</title>
   <style>
-    :global(*){}
+    :root { color-scheme: dark; --blood:#c82d43; --bone:#e8dcb8; --gold:#f1c46d; --ink:#09070d; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#09070d; font-family:Georgia,"Times New Roman",serif; }
+    canvas { position:fixed; inset:0; width:100%; height:100%; image-rendering:auto; }
+    #hud { position:fixed; inset:0; pointer-events:none; color:var(--bone); text-shadow:0 2px 3px #000; }
+    #topbar { position:absolute; top:18px; left:50%; transform:translateX(-50%); width:min(720px,calc(100% - 180px)); text-align:center; }
+    #title { font-size:15px; letter-spacing:5px; opacity:.85; }
+    #xpTrack { margin-top:8px; height:8px; border:1px solid #a69a76; background:rgba(8,7,11,.75); box-shadow:0 2px 12px #000; }
+    #xpFill { height:100%; width:0; background:linear-gradient(90deg,#7a1d2b,#e05268); box-shadow:0 0 10px #c82d43; }
+    #level { position:absolute; right:-58px; top:-3px; font-size:13px; letter-spacing:1px; }
+    #stats { position:absolute; left:22px; top:18px; display:flex; flex-direction:column; gap:7px; }
+    .stat { font-size:12px; letter-spacing:2px; text-transform:uppercase; }
+    .stat b { color:var(--gold); font-size:17px; letter-spacing:0; }
+    #timer { position:absolute; right:24px; top:18px; text-align:right; }
+    #timer .time { color:var(--bone); font-size:28px; letter-spacing:3px; }
+    #timer .label { font-size:10px; letter-spacing:3px; opacity:.7; }
+    #bossbar { position:absolute; left:50%; top:74px; transform:translateX(-50%); width:min(480px,60%); display:none; text-align:center; }
+    #bossName { font-size:10px; letter-spacing:4px; color:#e8b3ba; margin-bottom:5px; }
+    #bossTrack { height:7px; border:1px solid #8b2636; background:#16090d; }
+    #bossFill { height:100%; width:100%; background:#bd3048; }
+    #overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(5,4,8,.72); backdrop-filter:blur(4px); color:var(--bone); z-index:5; }
+    #panel { width:min(600px,calc(100% - 36px)); text-align:center; border-top:1px solid rgba(220,190,145,.35); border-bottom:1px solid rgba(220,190,145,.35); padding:32px 20px 26px; background:linear-gradient(90deg,transparent,rgba(20,12,24,.93),transparent); }
+    #panel h1 { margin:0 0 8px; font-weight:normal; font-size:clamp(42px,8vw,74px); letter-spacing:7px; text-transform:uppercase; text-shadow:0 4px 22px #000; }
+    #panel h1 span { color:#bd3048; }
+    #panel .kicker { letter-spacing:5px; font-size:11px; color:#c3b58e; margin-bottom:28px; }
+    #panel p { max-width:430px; margin:0 auto 24px; line-height:1.6; color:#bfb69c; }
+    #actions { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+    button { pointer-events:auto; cursor:pointer; border:1px solid #9d8e69; background:rgba(20,13,20,.95); color:var(--bone); padding:13px 18px; min-width:170px; font-family:Georgia,"Times New Roman",serif; letter-spacing:2px; text-transform:uppercase; box-shadow:0 8px 25px rgba(0,0,0,.35); }
+    button:hover { border-color:#dfc99a; background:#28141d; }
+    #upgradeGrid { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .upgrade { width:170px; min-height:150px; pointer-events:auto; padding:17px 12px; border:1px solid #756847; background:linear-gradient(180deg,#1c1420,#0e0b12); color:var(--bone); cursor:pointer; }
+    .upgrade:hover { border-color:#d6b979; transform:translateY(-2px); }
+    .upgrade .icon { height:48px; font-size:35px; color:#cf4459; }
+    .upgrade b { display:block; letter-spacing:1px; margin-bottom:8px; }
+    .upgrade small { display:block; color:#aaa18b; line-height:1.35; }
+    #touch { display:none; position:fixed; inset:0; pointer-events:none; }
+    #stick { position:absolute; left:28px; bottom:28px; width:112px; height:112px; border:1px solid rgba(230,215,177,.18); border-radius:50%; background:rgba(20,15,25,.25); pointer-events:auto; }
+    #knob { position:absolute; width:44px; height:44px; left:34px; top:34px; border-radius:50%; border:1px solid rgba(240,220,175,.45); background:rgba(190,48,72,.32); }
+    @media (max-width:700px), (pointer:coarse) { #touch { display:block; } #topbar { width:calc(100% - 48px); top:62px; } #title { display:none; } #stats { left:12px; top:10px; } #timer { right:12px; top:10px; } #level { right:-42px; } }
   </style>
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="/src/main.js"></script>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="stats"><div class="stat">Souls <b id="kills">0</b></div><div class="stat">Horde <b id="horde">1</b></div></div>
+    <div id="topbar"><div id="title">THE NIGHT REIGNS</div><div id="xpTrack"><div id="xpFill"></div><div id="level">LV <b id="lv">1</b></div></div></div>
+    <div id="timer"><div class="time" id="clock">00:00</div><div class="label">UNTIL DAWN</div></div>
+    <div id="bossbar"><div id="bossName">THE DAWN PALADIN</div><div id="bossTrack"><div id="bossFill"></div></div></div>
+  </div>
+  <div id="overlay"><div id="panel"><h1 id="mainTitle">The Night <span>Reigns</span></h1><div class="kicker" id="kicker">THE HOUND AWAKENS</div><p id="desc">Command a growing legion of the damned. You are the swarm, not the hunter.</p><div id="actions"><button id="startBtn">Awaken Horde</button></div></div></div>
+  <div id="touch"><div id="stick"><div id="knob"></div></div></div>
+<script>
+(() => {
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,dpr,playing=false,last=0,t=0,kills=0,level=1,xp=0,xpNeed=20,spawnAcc=0,screenShake=0;
+const overlay=document.getElementById('overlay'), panel=document.getElementById('panel');
+const keys={}, touch={x:0,y:0,active:false};
+function resize(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*dpr; canvas.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+addEventListener('resize',resize); resize();
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true); addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=document.getElementById('stick'), knob=document.getElementById('knob');
+function stickMove(e){ const r=stick.getBoundingClientRect(), p=e.touches?e.touches[0]:e; let x=p.clientX-(r.left+r.width/2), y=p.clientY-(r.top+r.height/2); const m=Math.hypot(x,y)||1, lim=38; if(m>lim){x=x/m*lim;y=y/m*lim;} touch.x=x/lim; touch.y=y/lim; touch.active=true; knob.style.transform=`translate(${x}px,${y}px)`; }
+stick.addEventListener('touchstart',e=>{e.prevent.preventDefault?.();stickMove(e)},{passive:false}); stick.addEventListener('touchmove',e=>{e.preventDefault();stickMove(e)},{passive:false}); stick.addEventListener('touchend',()=>{touch.x=touch.y=0;touch.active=false;knob.style.transform='';});
+const rand=(a,b)=>a+Math.random*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let world={x:0,y:0}, player, enemies=[], bats=[], projectiles=[], particles=[], slashes=[], pickups=[], boss=null;
+function makePlayer(){ return {x:0,y:0,r:13,spd:175,hp:100,maxHp:100,damage:20,cooldown:.75,coolAcc:0,orbit:1,orbitRadius:48,orbitSpeed:1.7,magnet:70,regen:0}; }
+function reset(){ world.x=0;world.y=0;player=makePlayer(); enemies=[];bats=[];projectiles=[];particles=[];slashes=[];pickups=[];boss=null;t=0;kills=0;level=1;xp=0;xpNeed=20;spawnAcc=0;document.getElementById('bossbar').style.display='none'; }
+function edgeSpawn(){ const ang=Math.random()*Math.PI*2, dist=Math.max(W,H)*.58+80; return {x:world.x+Math.cos(ang)*dist,y:world.y+Math.sin(ang)*dist}; }
+function spawnEnemy(){ const p=edgeSpawn(); let type='cultist', hp=32+level*3, spd=35+Math.random()*20, r=10, dmg=8; if(t>25&&Math.random()<.22){type='hound';hp=55+level*4;r=12;spd=82;dmg=12;} if(t>50&&Math.random()<.14){type='knight';hp=110+level*8;r=15;spd=28;dmg=16;} enemies.push({...p,type,hp,maxHp:hp,spd,r,dmg,hit:0,phase:Math.random()*6}); }
+function spawnBoss(){ const p=edgeSpawn(); boss={...p,r:30,hp:1400+level*180,maxHp:1400+level*180,spd:28,dmg:22,hit:0,phase:0,shots:0}; document.getElementById('bossbar').style.display='block'; }
+function shoot(){ const target=[boss,...enemies].filter(e=>e&&e.hp>0).sort((a,e)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(e.x-player.x,e.y-player.y))[0]; if(!target)return; const ang=Math.atan2(target.y-player.y,target.x-player.x); for(let i=0;i<player.orbit;i++){ const a=ang+(i-(player.orbit-1)/2)*.12; projectiles.push({x:player.x,y:player.y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,r:4,life:1.5,dmg:player.damage}); } }
+function damageEntity(e,d){ e.hp-=d;e.hit=.12;if(e.hp<=0){ if(e===boss){boss=null;document.getElementById('bossbar').style.display='none';for(let i=0;i<18;i++)drop(e.x,e.y,true);} else { const ix=enemies.indexOf(e); if(ix>=0)enemies.splice(ix,1); kills++; xp+=e.type==='knight'?8:e.type==='hound'?5:3; if(Math.random()<.18)drop(e.x,e.y,false); for(let i=0;i<5;i++)particles.push({x:e.x,y:e.y,vx:rand(-60,60),vy:rand(-60,60),life:rand(.25,.6),color:'#9a2035',r:rand(1,3)});} } }
+function drop(x,y,soul){ pickups.push({x,y,r:soul?7:4,value:soul?12:rand(3,6),soul,life:20}); }
+function update(dt){ if(!playing)return; t+=dt; const mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touch.x; const my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touch.y; const ml=Math.hypot(mx,my); if(ml){player.x+=mx/ml*player.spd*dt;player.y+=my/ml*player.spd*dt;} world.x=player.x;world.y=player.y;
+  if(t>55&&!boss&&t<56.5)spawnBoss();
+  spawnAcc-=dt;if(spawnAcc<=0){spawnAcc=Math.max(.12,.65-t*.006);spawnEnemy();}
+  player.coolAcc-=dt;if(player.coolAcc<=0){shoot();player.coolAcc=player.cooldown;} player.hp=Math.min(player.maxHp,player.hp+player.regen*dt);
+  for(const e of [...enemies]){ const ang=Math.atan2(player.y-e.y,player.x-e.x); e.x+=Math.cos(ang)*e.spd*dt;e.y+=Math.sin(ang)*e.spd*dt;e.hit=Math.max(0,e.hit-dt); if(Math.hypot(player.x-e.x,player.y-e.y)<player.r+e.r){player.hp-=e.dmg*dt;screenShake=5;} }
+  if(boss){boss.phase+=dt;const ang=Math.atan2(player.y-boss.y,player.x-boss.x);const d=Math.hypot(player.x-boss.x,player.y-boss.y);if(d>90){boss.x+=Math.cos(ang)*boss.spd*dt;boss.y+=Math.sin(ang)*boss.spd*dt;}boss.hit=Math.max(0,boss.hit-dt); if(boss.phase>boss.shots){boss.shots+=1.1;for(let i=0;i<8;i++){let a=i*Math.PI/4+boss.phase*.15;slashes.push({x:boss.x,y:boss.y,vx:Math.cos(a)*155,vy:Math.sin(a)*155,r:5,life:3,dmg:18});} } if(d<boss.r+player.r)player.hp-=boss.dmg*dt;}
+  for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0){projectiles.splice(i,1);continue;}let hit=null;if(boss&&Math.hypot(p.x-boss.x,p.y-boss.y)<p.r+boss.r)hit=boss;if(!hit)for(const e of enemies)if(Math.hypot(p.x-e.x,p.y-e.y)<p.r+e.r){hit=e;break;}if(hit){damageEntity(hit,p.dmg);projectiles.splice(i,1);}}
+  for(let i=slashes.length-1;i>=0;i--){const s=slashes[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;if(Math.hypot(s.x-player.x,s.y-player.y)<s.r+player.r){player.hp-=s.dmg*.8;slashes.splice(i,1);continue;}if(s.life<=0)slashes.splice(i,1);}
+  for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.life-=dt;const d=Math.hypot(player.x-p.x,player.y-p.y);if(d<player.magnet){p.x+=(player.x-p.x)*Math.min(1,dt*5);p.y+=(player.y-p.y)*Math.min(1,dt*5);}if(d<player.r+12){xp+=p.value;if(p.soul){for(let j=0;j<8;j++)particles.push({x:p.x,y:p.y,vx:rand(-80,80),vy:rand(-80,80),life:.5,color:'#f1c46d',r:2});}pickups.splice(i,1);}if(p.life<=0)pickups.splice(i,1);}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+  while(xp>=xpNeed){xp-=xpNeed;level++;xpNeed=Math.floor(xpNeed*1.28);showUpgrades();}
+  screenShake=Math.max(0,screenShake-dt*20);
+  if(player.hp<=0)endGame(false);
+  if(t>=120)endGame(true);
+  updateHud(); }
+function updateHud(){ document.getElementById('kills').textContent=kills;document.getElementById('horde').textContent=1+level;document.getElementById('lv').textContent=level;document.getElementById('xpFill').style.width=(xp/xpNeed*100)+'%';let rem=Math.max(0,120-t);document.getElementById('clock').textContent=String(Math.floor(rem/60)).padStart(2,'0')+':'+String(Math.floor(rem%60)).padStart(2,'0');if(boss)document.getElementById('bossFill').style.width=(boss.hp/boss.maxHp*100)+'%;'; }
+const upgrades=[
+ {icon:'♠',name:'Feral Volley',desc:'Summon one more night projectile',apply:p=>p.orbit++},
+ {icon:'♦',name:'Crimson Call',desc:'Projectiles deal +8 damage',apply:p=>p.damage+=8},
+ {icon:'◉',name:'Blood Frenzy',desc:'Horde attack speed rises 18%',apply:p=>p.cooldown*=.82},
+ {icon:'✦',name:'Dark Momentum',desc:'Move 15% faster',apply:p=>p.spd*=1.15},
+ {icon:'♥',name:'Undying Pact',desc:'Gain 25 max health and heal',apply:p=>{p.maxHp+=25;p.hp+=25}},
+ {icon:'☾',name:'Grave Magnet',desc:'Draw souls from farther away',apply:p=>p.magnet+=55}
+];
+let paused=false;
+function showUpgrades(){ if(!playing)return;paused=true;overlay.style.display='flex';document.getElementById('mainTitle').textContent='Choose Your Curse';document.getElementById('kicker').textContent='THE HORDE ASCENDS';document.getElementById('desc').style.display='none';const grid=document.createElement('div');grid.id='upgradeGrid';const choices=[...upgrades].sort(()=>Math.random-.5).slice(0,3);for(const u of choices){const b=document.createElement('button');b.className='upgrade';b.innerHTML=`<div class="icon">${u.icon}</div><b>${u.name}</b><small>${u.desc}</small>`;b.onclick=()=>{u.apply(player);overlay.style.display='none';grid.remove();paused=false;document.getElementById('desc').style.display='';};grid.appendChild(b);}const actions=document.getElementById('actions');actions.style.display='none';panel.appendChild(grid);}
+function endGame(won){playing=false;overlay.style.display='flex';const actions=document.getElementById('actions');actions.style.display='flex';actions.innerHTML='<button id="restartBtn">Rise Again</button>';document.getElementById('mainTitle').innerHTML=won?'Dawn <span>Denied</span>':'The Horde <span>Falls</span>';document.getElementById('kicker').textContent=won?'THE LONG NIGHT SURVIVES':'THE SUN CLAIMS ITS DUE';document.getElementById('desc').style.display='block';document.getElementById('desc').textContent=`You harvested ${kills} souls and reached level ${level}.`;document.getElementById('restartBtn').onclick=start;}
+function start(){reset();playing=true;paused=false;overlay.style.display='none';document.getElementById('actions').style.display='flex';last=performance.now();}
+document.getElementById('startBtn').onclick=start;
+function draw(){ ctx.save();ctx.clearRect(0,0,W,H);const sx=(Math.random-.5)*screenShake,sy=(Math.random-.5)*screenShake;ctx.translate(W/2+sx-world.x,H/2+sy-world.y);
+  ctx.fillStyle='#09070d';ctx.fillRect(world.x-W/2,world.y-H/2,W,H);
+  ctx.strokeStyle='rgba(105,93,73,.07)';ctx.lineWidth=1;const grid=64,left=world.x-W/2-((world.x-W/2)%grid),top=world.y-H/2-((world.y-H/2)%grid);for(let x=left;x<world.x+W/2;x+=grid){ctx.beginPath();ctx.moveTo(x,world.y-H/2);ctx.lineTo(x,world.y+H/2);ctx.stroke()}for(let y=top;y<world.y+H/2;y+=grid){ctx.beginPath();ctx.moveTo(world.x-W/2,y);ctx.lineTo(world.x+W/2,y);ctx.stroke()}
+  ctx.globalAlpha=.25;ctx.fillStyle='#23142c';for(let i=-5;i<6;i++){ctx.beginPath();ctx.arc(world.x+(i*170),world.y+(i%2)*130,32,0,7);ctx.fill()}ctx.globalAlpha=1;
+  for(const p of pickups){ctx.fillStyle=p.soul?'#dcb76b':'#9ac4a3';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(p.x,p.y,p.r*2.2,0,7);ctx.fill();ctx.globalAlpha=1;}
+  for(const e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle=e.hit?'#f1d2d2':e.type==='knight'?'#4f4b56':e.type==='hound'?'#2d2027':'#6a262e';ctx.beginPath();ctx.ellipse(0,0,e.r,e.r*.85,0,0,7);ctx.fill();ctx.fillStyle='#d9aab0';ctx.beginPath();ctx.arc(-e.r*.35,-e.r*.25,1.5,0,7);ctx.arc(e.r*.35,-e.r*.25,1.5,0,7);ctx.fill();ctx.restore();}
+  if(boss){ctx.save();ctx.translate(boss.x,boss.y);ctx.fillStyle=boss.hit?'#f1d2d2':'#5d5666';ctx.beginPath();ctx.arc(0,0,boss.r,0,7);ctx.fill();ctx.fillStyle='#b9a96f';ctx.fillRect(-23,-18,46,8);ctx.fillStyle='#c7b978';ctx.beginPath();ctx.moveTo(-20,-16);ctx.lineTo(-28,-42);ctx.lineTo(-8,-21);ctx.moveTo(20,-16);ctx.lineTo(28,-42);ctx.lineTo(8,-21);ctx.fill();ctx.restore();}
+  ctx.fillStyle='#24121b';ctx.strokeStyle='#c2a66e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#cf4459';ctx.beginPath();ctx.arc(player.x,player.y,5,0,7);ctx.fill();
+  for(let i=0;i<player.orbit;i++){const a=t*player.orbitSpeed+i*Math.PI*2/player.orbit;ctx.fillStyle='#9e2539';ctx.beginPath();ctx.arc(player.x+Math.cos(a)*player.orbitRadius,player.y+Math.sin(a)*player.orbitRadius,6,0,7);ctx.fill();}
+  ctx.fillStyle='#d9a9b1';for(const p of projectiles){ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}ctx.fillStyle='#ad2b43';for(const s of slashes){ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill();}for(const p of particles){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}ctx.globalAlpha=1;
+  ctx.restore(); }
+function loop(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;if(!paused)update(dt);draw();requestAnimationFrame(loop);}reset();updateHud();requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
